@@ -21,6 +21,7 @@ A company that fits fire and security alarms does hundreds of jobs. Engineers ar
 It reads the job sheet and keeps the finished jobs with no order number. The green ticks show that each step worked. The version here finds 12.
 
 The picture is from the first version, in March 2026. It found 37, because it also counted jobs that weren't finished yet. That's fixed.
+
 ![The morning check, with a green tick on every step](screenshots/alert-workflow.png)
 
 ### 2. It sends an email with the list

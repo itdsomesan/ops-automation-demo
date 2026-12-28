@@ -79,6 +79,9 @@ class Numbers(unittest.TestCase):
             jobs = [j for j in DONE if j["Client_ID"] == c["Client_ID"]]
             still = sum(j["Client_ID"] == c["Client_ID"] for j in JOBS) - len(jobs)
             self.shows(f"{c['Client_Name']} {int(100 * on_time(jobs) / len(jobs) + 0.5)}% on time, {still} open £{int(c['Contract_Value_Annual']):,}")
+        room = {int(e["Monthly_Capacity"]) * 6 for e in rows("engineers")}
+        self.assertEqual(len(room), 1, "the page says every engineer has the same room")
+        self.shows(f"Each can do about {room.pop()}.")
         for e in rows("engineers"):
             n, room = sum(j["Engineer_ID"] == e["Engineer_ID"] for j in JOBS), int(e["Monthly_Capacity"]) * 6
             self.shows(f"{e['Engineer_Name']} {e['Region']}, {int(100 * n / room + 0.5)}% full {n} ")

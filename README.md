@@ -18,15 +18,21 @@ A company that fits fire and security alarms does hundreds of jobs. Engineers ar
 
 ### 1. Every morning at 7, it checks all the jobs
 
-It reads the job sheet and keeps the finished jobs with no order number. The green ticks show that each step worked. In this test it read 358 jobs and found 37.
+It reads the job sheet and keeps the finished jobs with no order number. The green ticks show that each step worked. The version here finds 12.
 
+The picture is from the first version, in March 2026. It found 37, because it also counted jobs that weren't finished yet. That's fixed.
 ![The morning check, with a green tick on every step](screenshots/alert-workflow.png)
 
 ### 2. It sends an email with the list
 
-The manager sees how many jobs are stuck, roughly how much money that is, and which jobs to fix.
+The manager sees how many jobs are stuck, roughly how much money that is, and which jobs to fix:
 
-<img src="screenshots/alert-email.png" width="620" alt="The email with 37 jobs and an estimate of 16,650 pounds">
+> **12 finished jobs can't be invoiced: the PO number is missing.**
+> Estimated value: about £11,900 (average invoice £992)
+>
+> - JOB-1273, Westmoor Cargo Centre, finished 2025-10-02
+> - JOB-1091, Sprintline Manchester, finished 2025-10-10
+> - and 10 more
 
 ### 3. You can ask it questions
 
@@ -38,25 +44,24 @@ Send a message on Telegram, like you would to a colleague. It reads the job shee
 
 ### 4. The dashboard shows the whole picture
 
-This is the first one I made. The link at the top opens the newer one.
-
-![The first dashboard](screenshots/dashboard.png)
+Jobs on time, where each job is, the biggest clients, who has the most work and what people forget to fill in. [Open it](https://itdsomesan.github.io/ops-automation-demo/).
 
 ## Check it yourself
 
 Open the [dashboard](https://itdsomesan.github.io/ops-automation-demo/) and find these three answers:
 
 1. **How many finished jobs can't be billed?** 12
-2. **Which month had the fewest jobs done on time?** December, with 68 out of 100
+2. **Which month had the fewest jobs done on time?** December: 27 of 40, or 68%
 3. **Which client pays the most?** Silverbrook Parks, £391,499 a year
 
-**Why does the email say 37 and the dashboard 12?** The email and the chat read a different copy of the job sheet from the one saved here, so their numbers are different.
+**Good with numbers?** Every number on the dashboard is counted a second time, straight from the [job sheet](data/jobs.csv), by a [separate test](tests/test_numbers.py). In total 37 jobs have no order number: 12 are finished and stuck, 17 aren't finished yet, and 8 were billed without one.
 
 ## What I learned
 
-- **Let the computer count, not the AI.** AI is good at explaining, but it can miscount a long list. Next time the database counts and the AI explains.
+- **Let the computer count, not the AI.** AI is good at explaining, but don't trust it to count a long list. The chat answer above says 67 jobs aren't finished. The job sheet here says 127. Next time the database counts and the AI explains.
+- **Say what you count.** My first email said 37 finished jobs were stuck. It had also counted jobs that weren't finished, so the real number is 12.
 - **Asking the AI to wait isn't enough.** I told it to ask before sending an email, and sometimes it didn't. A real "approve" button is safer.
-- **Don't type numbers in by hand.** Two tables on my first dashboard were typed in and didn't match the jobs. In the new one every number is calculated.
+- **Don't type numbers in by hand.** Two tables on my first dashboard were typed in and didn't match the jobs, and the email used a guess of £450 a job. Now every number is calculated.
 
 ## Words used here
 
@@ -91,7 +96,10 @@ I tested an approval step before each email. In the exported version the agent s
 git clone https://github.com/itdsomesan/ops-automation-demo.git
 cd ops-automation-demo
 python3 demo.py
+python3 -m unittest discover tests
 ```
+
+On Windows, type `python` instead of `python3`.
 
 It loads the jobs, runs the queries in `sql/`, prints the alert and builds `docs/index.html`.
 
@@ -101,6 +109,7 @@ It loads the jobs, runs the queries in `sql/`, prints the alert and builds `docs
 - `sql/` one query for each part of the dashboard
 - `n8n/` the two workflows, without accounts or addresses. Import them and connect your own
 - `docs/` the dashboard
+- `tests/` counts everything again and compares it with the page
 - `screenshots/` the project running
 
 ### Problems I solved
@@ -114,5 +123,6 @@ It loads the jobs, runs the queries in `sql/`, prints the alert and builds `docs
 
 - It's a demo, not a system a client uses.
 - The morning check and the agent need your own accounts.
+- The changed calculation in the morning check was tested with the job sheet, not yet inside n8n.
 
 </details>

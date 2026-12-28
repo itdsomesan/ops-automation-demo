@@ -1,6 +1,6 @@
 """Runs the whole demo from the made-up data. Needs Python 3 and nothing else.
 
-    python3 demo.py
+    python3 demo.py        on Windows: python demo.py
 
 It loads data/*.csv into a database in memory, runs every query in sql/, prints the
 "money stuck" alert and writes the dashboard to docs/index.html.
@@ -8,6 +8,7 @@ It loads data/*.csv into a database in memory, runs every query in sql/, prints 
 import csv
 import html
 import sqlite3
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent
@@ -22,7 +23,8 @@ def load():
     db = sqlite3.connect(":memory:")
     db.row_factory = sqlite3.Row
     for f in sorted((ROOT / "data").glob("*.csv")):
-        rows = list(csv.DictReader(f.open(encoding="utf-8")))
+        with f.open(encoding="utf-8", newline="") as sheet:
+            rows = list(csv.DictReader(sheet))
         cols = list(rows[0])
         db.execute(f"CREATE TABLE {f.stem} ({', '.join(c + (' REAL' if c in NUMBERS else ' TEXT') for c in cols)})")
         db.executemany(f"INSERT INTO {f.stem} VALUES ({','.join('?' * len(cols))})",
@@ -32,8 +34,9 @@ def load():
 
 def alert(k, stuck):
     value = k["blocked_jobs"] * k["average_invoice"]
+    value = round(value, -2)     # an estimate, so no false precision
     lines = [f"{k['blocked_jobs']} finished jobs can't be invoiced: the PO number is missing.",
-             f"Estimated value: £{value:,.0f} (average invoice £{k['average_invoice']:,.0f})", ""]
+             f"Estimated value: about £{value:,.0f} (average invoice £{k['average_invoice']:,.0f})", ""]
     return "\n".join(lines + [f"- {r['job']}, {r['site']}, finished {r['completed'][:10]}" for r in stuck])
 
 
@@ -55,7 +58,7 @@ def dashboard(q):
     k = q["kpis"][0]
     sla = [{**dict(r), "month": month(r["month"])} for r in q["sla_by_month"]]
     tiles = [("All jobs", f"{k['total_jobs']:,}", "over six months"), ("Still open", f"{k['unfinished_jobs']:,}", "not finished yet"),
-             ("Billed so far", f"£{k['invoiced_total']:,.0f}", "invoices sent"), ("Finished on time", f"{k['sla_met_pct']:.0f}%", "the goal is 95%"),
+             ("Billed so far", f"£{k['invoiced_total']:,.0f}", f"{k['bills']} bills sent"), ("Finished on time", f"{k['sla_met_pct']:.0f}%", f"of {k['total_jobs'] - k['unfinished_jobs']} finished, goal 95%"),
              ("Money stuck", f"{k['blocked_jobs']}", "finished jobs we can't bill")]
     dq = "".join(f"<tr><td>{esc(r['field'])}<td class=n>{r['missing']} of {r['checked']}<td class=n>{100 * r['missing'] / r['checked']:.0f}%<td>{esc(r['impact'])}"
                  for r in q["data_quality"])
@@ -79,12 +82,12 @@ td,th{{padding:7px 8px;border-top:1px solid #1d3540;text-align:left}}td.n{{text-
 <h1>Operations dashboard</h1><p>A demo for a company that fits fire and security alarms. All the data is made up. <a href="https://github.com/itdsomesan/ops-automation-demo">See the whole project</a></p>
 <div class=tiles>{''.join(f"<div class='tile{' warn' if i > 2 else ''}'><span>{t}</span><b>{v}</b><small>{n or '&nbsp;'}</small></div>" for i, (t, v, n) in enumerate(tiles))}</div>
 <div class=grid>
-{card("Finished on time, month by month", "Out of 100 finished jobs, how many were done within the time promised. The goal is 95.", bars(sla, "month", "sla_pct", "#8fd6d6", 100, "%"))}
+{card("Finished on time, month by month", "Finished jobs done within the time promised, by the month they were reported. The goal is 95%.", bars(sla, "month", "sla_pct", "#8fd6d6", 100, "%", note=lambda r: f"{r['on_time']} of {r['finished_jobs']} jobs"))}
 {card("Where the jobs are now", "From the first call to the bill.", bars([{**dict(r), "status": STAGES[r["status"]]} for r in q["pipeline"]], "status", "jobs", "#4b9fe3"))}
 {card("Biggest clients", "What each client pays a year. A big client with few jobs on time might leave.", bars(q["clients"], "client", "contract_value", "#a585c4", prefix="£", note=lambda r: f"{r['sla_pct']:.0f}% on time, {r['unfinished']} open"))}
-{card("Who has the most work", "Jobs given to each engineer in six months, and how full their time is.", bars(q["engineers"], "engineer", "jobs", "#86bf55", note=lambda r: f"{r['region']}, {r['utilisation_pct']:.0f}% full"))}
+{card("Who has the most work", f"Jobs given to each engineer in six months. Each can do about {q['engineers'][0]['capacity']}.", bars(q["engineers"], "engineer", "jobs", "#86bf55", note=lambda r: f"{r['region']}, {r['utilisation_pct']:.0f}% full"))}
 {card("What people forget to fill in", "Blank boxes on the job sheets, and why each one matters.", f"<div class=scroll><table>{dq}</table></div>", "wide")}
-{card("Money stuck", f"These {k['blocked_jobs']} jobs are finished, but the client's order number is missing, so the bill can't go out. Worth about £{k['blocked_jobs'] * k['average_invoice']:,.0f}.", f"<div class=scroll><table>{po}</table></div>", "wide")}
+{card("Money stuck", f"These {k['blocked_jobs']} jobs are finished, but the client's order number is missing, so the bill can't go out. Worth about £{round(k['blocked_jobs'] * k['average_invoice'], -2):,.0f}, at the average bill of £{k['average_invoice']:,.0f}. In total {k['no_po']} jobs have no order number: {k['blocked_jobs']} are finished and stuck, {k['no_po_unfinished']} aren't finished yet, and {k['no_po_billed']} were billed without one.", f"<div class=scroll><table>{po}</table></div>", "wide")}
 </div></main></body></html>
 """
 
@@ -100,4 +103,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")     # so the pound sign works on Windows
     main()

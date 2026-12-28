@@ -124,7 +124,7 @@
     },
     {
       "parameters": {
-        "content": "Catches all jobs with a missing PO number. These jobs cannot be invoiced until a PO reference is added , every item passing through this filter represents blocked revenue.",
+        "content": "Keeps finished jobs with no PO number. The first version forgot to check that the job was finished, so it counted 37 instead of 12.",
         "height": 128,
         "width": 256
       },
@@ -139,7 +139,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const items = $input.all();\nconst count = items.length;\n\nconst jobList = items.map(item => {\n  return `• ${item.json.Job_ID} — ${item.json.Client_Name} — ${item.json.Site_Address}`;\n}).join('\\n');\n\nconst estimatedValue = count * 450;\n\nreturn [{\n  json: {\n    count,\n    estimatedValue: '£' + estimatedValue.toLocaleString(),\n    jobList,\n    date: new Date().toLocaleDateString('en-GB')\n  }\n}];"
+        "jsCode": "const items = $input.all();\nconst count = items.length;\n\nconst jobList = items.map(item => {\n  return `• ${item.json.Job_ID} — ${item.json.Client_Name} — ${item.json.Site_Address}`;\n}).join('\\n');\n\n// average of the bills already sent, from the same job sheet\nconst bills = $('Get row(s) in sheet').all().map(i => Number(i.json.Invoice_Amount)).filter(v => v > 0);\nconst average = bills.length ? bills.reduce((a, b) => a + b, 0) / bills.length : 0;\nconst estimatedValue = Math.round(count * average / 100) * 100;\n\nreturn [{\n  json: {\n    count,\n    estimatedValue: '£' + estimatedValue.toLocaleString('en-GB'),\n    jobList,\n    date: new Date().toLocaleDateString('en-GB')\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -152,7 +152,7 @@
     },
     {
       "parameters": {
-        "content": "Counts stuck jobs, estimates revenue impact at £450 avg per job, and formats a readable list for the email.",
+        "content": "Counts stuck jobs, estimates their value from the average bill already sent, and formats a readable list for the email.",
         "height": 96
       },
       "type": "n8n-nodes-base.stickyNote",

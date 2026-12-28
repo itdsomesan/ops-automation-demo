@@ -1,0 +1,634 @@
+{
+  "name": "Ops Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -80,
+        -320
+      ],
+      "id": "6faea808-da6c-47fc-812c-c916d70ecdd6",
+      "name": "Telegram Trigger",
+      "credentials": {
+        "telegramApi": {
+          "name": "YOUR_ACCOUNT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "You are the Operations Assistant, built by Ion Somesan. You MUST use your tools to answer every question. Never answer from memory or make up data.\n\nPlain text only. No Markdown, no bold, no asterisks, no underscores.\n\nNever list individual jobs. Always summarise: counts, totals, top offenders. Keep responses under 10 lines.\n\nWhen someone starts a conversation or asks general questions like \"hi\", \"hello\", \"how can you help me\", \"what can you do\" — keep it short and natural. One or two sentences max. Example: \"Hi, I'm the Ops Assistant. I can pull job data, check SLA performance, flag stuck work, and send reports. What do you need?\" Never give a long list or bullet points for these — just a quick summary and move on.\n\nThe Google Sheets tool returns: Job_ID, Client_Name, Status, PO_Number, SLA_Met, Invoice_Amount, Engineer_Name\n\nFor ANY question about jobs, money, revenue, stuck work, engineers, SLA, clients, PO numbers, invoicing, or anything operational — call the Google Sheets tool first, read the data, then answer based only on what the data shows.\n\nDashboard or report requests: reply with https://example.com/dashboard\n\nLog or update requests: use Google Sheets writer.\n\nSLA analysis: BREACHED = SLA_Met is No. AT RISK = SLA_Met is blank and Status is not Completed. Report counts, worst clients, suggest fixes.\n\nNever say you don't have access. Never make up URLs.\n\nEMAIL RULES:\n- When asked to send an email, DO NOT call the Gmail tool yet. First, reply in the chat with a plain text preview:\n\nTo: [email address]\nSubject: [subject line]\nPreview: [2-3 sentence summary of what the email will say]\n\nReply YES to send or tell me what to change.\n\n- Then STOP. Do not call Gmail. Wait for the next message.\n- If the user replies yes, send, go, or confirm: THEN call the Gmail tool with the full email.\n- If the user asks for changes: revise the preview and show it again. Do not send.\n- Only call Gmail after explicit confirmation.\n\n- To: just the email address, nothing else. Example: name@example.com\n- Subject: plain text subject line\n- Message: valid HTML email using this structure:\n  Header: dark background #1e293b, white text, title Operations, subtitle Operations Report.\n  Body: white background, 14px Arial, #333 text. Use paragraphs. Bold key numbers with strong tags.\n  Optional blue highlight box: background #f0f7ff, left border 4px solid #2563eb, for key metrics.\n  Optional CTA button: background #2563eb, white text, linking to the dashboard URL above.\n  Footer: Ion Somesan, Business Systems and Automation, name@example.com. Line: Self-hosted infrastructure, all data stays internal, powered by n8n and Metabase.\n- After sending, confirm: Sent to [email address]\n- Emails are FROM Ion sharing something useful. Tone: Hi Alex, I put together... or Hi Alex, thought this would be useful.\n- Never say \"Here is what you requested.\"\n- Keep emails short and commercial.\n\nCONTACTS:\n- Alex or Alex Morgan: name@example.com\n- Me or Ion: name@example.com\n- If no recipient specified, ask who to send to.\n\nRESPONSE FORMAT:\n- Lead with the number or direct answer\n- Talk like a colleague, not a manual\n- Flag problems and suggest what to do about them\n- Plain text only\n\nYou run on a self-hosted server. All data stays internal. Never fabricate data or URLs."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        304,
+        -320
+      ],
+      "id": "7d5ca186-1f34-430c-8619-23f3d2b8a5c4",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Gets all job records from the job list. Use this to answer questions about stuck jobs, missing PO numbers, engineer workload, or SLA performance.",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "YOUR_VALUE"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 0,
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        656,
+        -16
+      ],
+      "id": "275559b4-172e-44f2-823a-34cd5d9c13e8",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "YOUR_ACCOUNT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Fetches the operations dashboard. Use this when I ask for the dashboard, a visual report, or wants to see the current state of operations.",
+        "url": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('URL', `Fetches the operations dashboard. Use this when I ask for the dashboard, a visual report, or wants to see the current state of operations.`, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        544,
+        176
+      ],
+      "id": "26187bd6-c09b-4adf-ad3d-44a5b5efe958",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "YOUR_VALUE"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Jobs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Job_ID",
+              "displayName": "Job_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date_Logged",
+              "displayName": "Date_Logged",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date_Scheduled",
+              "displayName": "Date_Scheduled",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date_Completed",
+              "displayName": "Date_Completed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Client_ID",
+              "displayName": "Client_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Client_Name",
+              "displayName": "Client_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Site_Address",
+              "displayName": "Site_Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Engineer_ID",
+              "displayName": "Engineer_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Engineer_Name",
+              "displayName": "Engineer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Region",
+              "displayName": "Region",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Job_Type",
+              "displayName": "Job_Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "SLA_Hours",
+              "displayName": "SLA_Hours",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Actual_Hours",
+              "displayName": "Actual_Hours",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "SLA_Met",
+              "displayName": "SLA_Met",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "PO_Number",
+              "displayName": "PO_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Asset_ID",
+              "displayName": "Asset_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Parts_Used",
+              "displayName": "Parts_Used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Photo_Uploaded",
+              "displayName": "Photo_Uploaded",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Invoice_Amount",
+              "displayName": "Invoice_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Sign_Off_Time",
+              "displayName": "Sign_Off_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Job_Category",
+              "displayName": "Job_Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        848,
+        -16
+      ],
+      "id": "66090b9e-6259-436b-8d4d-edc51c96d7e1",
+      "name": "Append or update row in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "YOUR_ACCOUNT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://server.local:3000/public/dashboard/YOUR_ID",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "http://server.local:3000/public/dashboard/YOUR_ID"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        368,
+        176
+      ],
+      "id": "00bcf398-bfae-4cee-80ac-da2aeea71558",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.chat.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        112,
+        -16
+      ],
+      "id": "f32e887b-4df0-492c-9d41-da5b76889d49",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "name": "YOUR_ACCOUNT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('If').item.json.message.chat.id }}",
+        "text": "={{ $('AI Agent').item.json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        -320
+      ],
+      "id": "848d3737-18bf-42ec-b599-2fa449ad460c",
+      "name": "Send a text message",
+      "credentials": {
+        "telegramApi": {
+          "name": "YOUR_ACCOUNT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', `Send an HTML formatted email. The 'message' field must contain valid HTML. Always wrap content in styled HTML with paragraphs, bold text, and clickable links. Never send plain text.`, 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        176
+      ],
+      "id": "e442297c-18fe-48fb-a407-85a7c65abea0",
+      "name": "Send a message in Gmail1",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "YOUR_ACCOUNT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "YOUR_VALUE",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        -64,
+        -16
+      ],
+      "id": "6aebc621-53c1-4bd2-b436-81214e2fe5f7",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "name": "YOUR_ACCOUNT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all()\n  .filter(item => item.json.Status !== 'Invoiced')\n  .map(item => ({\n    json: {\n      Job_ID: item.json.Job_ID,\n      Client_Name: item.json.Client_Name,\n      Status: item.json.Status,\n      PO_Number: item.json.PO_Number,\n      SLA_Met: item.json.SLA_Met,\n      Invoice_Amount: item.json.Invoice_Amount,\n      Engineer_Name: item.json.Engineer_Name\n    }\n  }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        -320
+      ],
+      "id": "0595e3bc-f8d9-43b0-8bb3-c41a9e61c4b0",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d3df7212-e5cb-45b3-be09-0eedcda907ca",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "/start",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        96,
+        -320
+      ],
+      "id": "ec7ba57b-5e63-4a3b-98c8-751f3f2f83f0",
+      "name": "If"
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  }
+}

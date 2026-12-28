@@ -1,0 +1,256 @@
+{
+  "name": "Money Stuck Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -528,
+        0
+      ],
+      "id": "e92fb419-c279-4d38-b285-b9be89c0c430",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "content": "Runs every morning at 7am. Kicks off the daily check for completed jobs that can't be invoiced due to missing PO numbers.",
+        "height": 112,
+        "width": 256
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -592,
+        -128
+      ],
+      "id": "7e80bfce-5d8c-4409-8044-b6a86cde4c82",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "YOUR_VALUE"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 0,
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -224,
+        256
+      ],
+      "id": "11d51d40-3e46-454b-bee0-25a8eac5fd39",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "YOUR_ACCOUNT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Pulls all job records from the made-up job list in Google Sheets.",
+        "height": 80,
+        "width": 246
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        400
+      ],
+      "id": "e71f61e4-4447-4c10-9c99-eb68cee4bd4d",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a5e3df81-20cb-4d87-9f07-60f09a64989e",
+              "leftValue": "={{ $json.Status }}",
+              "rightValue": "Completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "28d963aa-74be-49ac-8ef1-3af90b4f08e1",
+              "leftValue": "={{ $json.PO_Number }}",
+              "rightValue": "empty",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        64,
+        -32
+      ],
+      "id": "bfa700ef-129b-466a-961d-6dcc00f363f3",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "content": "Catches all jobs with a missing PO number. These jobs cannot be invoiced until a PO reference is added , every item passing through this filter represents blocked revenue.",
+        "height": 128,
+        "width": 256
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -176
+      ],
+      "id": "4371abc8-9f2c-4ead-86b7-1914b04e61bd",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst count = items.length;\n\nconst jobList = items.map(item => {\n  return `• ${item.json.Job_ID} — ${item.json.Client_Name} — ${item.json.Site_Address}`;\n}).join('\\n');\n\nconst estimatedValue = count * 450;\n\nreturn [{\n  json: {\n    count,\n    estimatedValue: '£' + estimatedValue.toLocaleString(),\n    jobList,\n    date: new Date().toLocaleDateString('en-GB')\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        368,
+        256
+      ],
+      "id": "900579fa-cf38-4f57-b02a-214c0558b811",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "content": "Counts stuck jobs, estimates revenue impact at £450 avg per job, and formats a readable list for the email.",
+        "height": 96
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        304,
+        416
+      ],
+      "id": "fe7d565f-7524-4243-96b4-17b7fa0800b9",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "sendTo": "name@example.com",
+        "subject": "={{ $json.count }} jobs stuck — missing PO numbers {{ $json.date }}",
+        "message": "=<p>Hi Alex,</p>  <p><strong>{{$json.count}} jobs</strong> cannot be invoiced — they are missing PO numbers in the job system.</p>  <p><strong>Estimated revenue stuck: {{$json.estimatedValue}}</strong></p>  <p><strong>Jobs affected:</strong></p> <pre>{{$json.jobList}}</pre>  <p><strong>Suggested fix:</strong> Make PO number a required field at job creation in the job system. Until that's in place, this alert runs daily so nothing slips through.</p>  <hr> <p style=\"color:#666;font-size:12px;\">Automated alert — Ops Dashboard · Built with n8n (self-hosted)</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        704,
+        -32
+      ],
+      "id": "2150ce0d-6c81-4214-8696-5654685dacf5",
+      "name": "Send a message",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "YOUR_ACCOUNT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Sends a daily summary of jobs blocked from invoicing due to missing PO numbers. Runs only when stuck jobs exist.",
+        "height": 96
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        -144
+      ],
+      "id": "14aea5de-4241-403a-ad51-53c3e5cf0b2e",
+      "name": "Sticky Note4"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  }
+}

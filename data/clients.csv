@@ -1,0 +1,8 @@
+Client_ID,Client_Name,Contract_Start,Contract_Value_Annual,SLA_Target_Pct,Account_Manager,Sector
+CLI001,Lucky Lane Bingo,2016-08-14,228529,95,Account Manager 1,Leisure
+CLI002,Westmoor Airport,2021-12-05,181229,95,Account Manager 1,Transport
+CLI003,Threadway (Region 3),2024-05-15,92425,95,Account Manager 2,Retail
+CLI004,Sprintline Group,2017-10-21,128203,95,Account Manager 2,Retail
+CLI005,Silverbrook Parks,2024-02-12,391499,95,Account Manager 1,Leisure
+CLI006,Gearwell Group,2017-05-22,193678,95,Account Manager 2,Retail
+CLI007,Barrelstone Pubs,2018-01-11,143853,95,Account Manager 1,Hospitality

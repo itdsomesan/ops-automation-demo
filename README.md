@@ -63,6 +63,8 @@ In March 2026 I had all of it running together, in a few days, for a job intervi
 
 It used made-up jobs too. No company has used it for real work.
 
+**[See the full version, with pictures](FULL-VERSION.md)**
+
 ## Is it safe?
 
 **The dashboard, yes.** It's a plain web page with made-up jobs. It has no sign-in, because there is nothing private in it. Don't publish one with your real clients on it.

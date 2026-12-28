@@ -2,6 +2,8 @@
 
 A company finishes a job, but someone forgot to write down the client's order number, so the bill never goes out. This project finds those jobs every morning, and lets you ask about any job in a chat.
 
+> **This is the small version.** The dashboard works straight away. The morning email and the Telegram assistant are here as files, and they need your own accounts. [See the full version](#the-full-version-i-built).
+
 ### [▶ Open the dashboard](https://itdsomesan.github.io/ops-automation-demo/)
 
 Nothing to install. It works on a phone too.
@@ -46,6 +48,34 @@ Send a message on Telegram, like you would to a colleague. It reads the job shee
 ### 4. The dashboard shows the whole picture
 
 Jobs on time, where each job is, the biggest clients, who has the most work and what people forget to fill in. [Open it](https://itdsomesan.github.io/ops-automation-demo/).
+
+## The full version I built
+
+In March 2026 I had all of it running together, in a few days, for a job interview.
+
+| Part | What it does | Small version | Full version |
+|---|---|---|---|
+| Dashboard | Shows the important numbers | Yes, as a web page | Yes, in Metabase |
+| Job sheet | Where the jobs are written down | A file with made-up jobs | A Google Sheet |
+| n8n | Runs the checks and the assistant | Two files to import | Running, every morning at 7 |
+| Email | Sends the list of stuck jobs | Needs your Gmail | Yes |
+| Telegram assistant | Answers questions, changes the sheet, sends emails | Needs your accounts | Yes |
+
+It used made-up jobs too. No company has used it for real work.
+
+## Is it safe?
+
+**The dashboard, yes.** It's a plain web page with made-up jobs. It has no sign-in, because there is nothing private in it. Don't publish one with your real clients on it.
+
+**The morning email** reads the job sheet and sends one email, to the address you set.
+
+**The Telegram assistant needs care before you use it with real jobs:**
+
+- **It doesn't check who is writing.** Anyone who finds your bot could ask about your jobs. In n8n, open the Telegram Trigger and allow only your own user ID.
+- **It can change the job sheet and send emails.** It's told to ask first, but sometimes it didn't. Put a real "approve" button before both, or take those two tools out.
+- **It sends the jobs to an online AI** to write the answer. Ask before you do that with a client's data.
+
+There are no passwords, accounts or addresses in the files.
 
 ## Check it yourself
 

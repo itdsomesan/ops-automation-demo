@@ -12,6 +12,11 @@ Nothing to install. It works on a phone too.
 
 > **Real or made up?** I built it and it ran. The company, the clients and the jobs are made up. The screenshots are from my own tests in March 2026, when I built the first version in a few days for a job interview. I changed the names in them.
 
+## What it's for, and what it's not
+
+- **Good for:** seeing how to find finished jobs that can't be billed yet, and as a start for building your own.
+- **Not for:** replacing your accounts program. It doesn't send bills, and the dashboard shows made-up jobs, not yours. The chat assistant needs a real "approve" button before you use it at work.
+
 ## The problem
 
 A company that fits fire and security alarms does hundreds of jobs. Engineers are busy, so boxes on the job sheet stay blank. One blank box, the client's order number, is enough to stop the bill, and nobody notices.
